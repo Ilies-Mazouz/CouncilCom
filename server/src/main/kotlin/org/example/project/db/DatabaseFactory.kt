@@ -1,6 +1,7 @@
 package org.example.project.db
 
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 object DatabaseFactory {
@@ -10,8 +11,8 @@ object DatabaseFactory {
     fun init() {
         Database.connect(URL, driver = "org.h2.Driver", user = "sa", password = "")
         transaction {
-            // Opens the connection now, so the file is created and errors show up at startup
-            exec("SELECT 1")
+            // Creates the tables that don't exist yet
+            SchemaUtils.create(Users, Councils)
         }
     }
 }
