@@ -1,6 +1,7 @@
 package org.example.project.db
 
 import org.example.project.Role
+import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 
@@ -21,4 +22,20 @@ object Memberships : Table("memberships") {
     val role = enumerationByName("role", 10, Role::class)
 
     override val primaryKey = PrimaryKey(user, council)
+}
+
+object Notes : IntIdTable() {
+    val council = reference("council_id", Councils)
+    val author = reference("author_id", Users)
+    val title = varchar("title", 200)
+    val content = text("content")
+    val createdAt = long("created_at") // epoch millis
+}
+
+// A note that is "passed on" gets one row per council it is sent to
+object NoteTargets : Table("note_targets") {
+    val note = reference("note_id", Notes, onDelete = ReferenceOption.CASCADE)
+    val council = reference("council_id", Councils)
+
+    override val primaryKey = PrimaryKey(note, council)
 }
