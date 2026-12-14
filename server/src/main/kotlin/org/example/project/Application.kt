@@ -18,5 +18,13 @@ fun Application.module() {
         get("/") {
             call.respondText(sayHello("Ktor"))
         }
+        get("/councils") {
+            val councils = listOf(
+                Council(1, "Student Council"),
+                Council(2, "Faculty Council"),
+                Council(3, "Education Committee"),
+            )
+            call.respond(councils)
+        }
     }
 }
