@@ -39,3 +39,19 @@ object NoteTargets : Table("note_targets") {
 
     override val primaryKey = PrimaryKey(note, council)
 }
+
+object Tasks : IntIdTable() {
+    val council = reference("council_id", Councils)
+    val createdBy = reference("created_by", Users)
+    val title = varchar("title", 200)
+    val description = text("description")
+    val deadline = long("deadline") // epoch millis
+}
+
+// No rows for a task = the task is for the whole council
+object TaskAssignees : Table("task_assignees") {
+    val task = reference("task_id", Tasks, onDelete = ReferenceOption.CASCADE)
+    val user = reference("user_id", Users)
+
+    override val primaryKey = PrimaryKey(task, user)
+}

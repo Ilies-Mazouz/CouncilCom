@@ -12,7 +12,11 @@ object DatabaseFactory {
         Database.connect(URL, driver = "org.h2.Driver", user = "sa", password = "")
         transaction {
             // Creates the tables that don't exist yet
-            SchemaUtils.create(Users, Councils, Memberships, Notes, NoteTargets)
+            SchemaUtils.create(
+                Users, Councils, Memberships,
+                Notes, NoteTargets,
+                Tasks, TaskAssignees,
+            )
         }
     }
 }
