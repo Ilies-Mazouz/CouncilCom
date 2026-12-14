@@ -5,6 +5,7 @@ import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import org.example.project.db.DatabaseFactory
 import org.example.project.plugins.configureSerialization
 import org.example.project.routes.councilRoutes
 
@@ -14,6 +15,7 @@ fun main() {
 }
 
 fun Application.module() {
+    DatabaseFactory.init()
     configureSerialization()
     routing {
         get("/") {
