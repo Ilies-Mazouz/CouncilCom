@@ -6,10 +6,13 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.mindrot.jbcrypt.BCrypt
 
 // Fills an empty database with sample data so the app has something to show.
-// Passwords are added later, together with BCrypt hashing.
+// Every sample user gets the same test password.
 object Seed {
+
+    private const val TEST_PASSWORD = "test123"
 
     fun run() = transaction {
         // Only seed on the very first start
@@ -62,6 +65,8 @@ object Seed {
         Users.insertAndGetId {
             it[Users.username] = username
             it[Users.displayName] = displayName
+            // Only the hash is stored, never the password itself
+            it[Users.passwordHash] = BCrypt.hashpw(TEST_PASSWORD, BCrypt.gensalt())
         }
 
     private fun addCouncil(name: String): EntityID<Int> =

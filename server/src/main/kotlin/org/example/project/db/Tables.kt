@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 object Users : IntIdTable() {
     val username = varchar("username", 50).uniqueIndex()
     val displayName = varchar("display_name", 100)
+    val passwordHash = varchar("password_hash", 60) // BCrypt hashes are always 60 characters
 }
 
 object Councils : IntIdTable() {
