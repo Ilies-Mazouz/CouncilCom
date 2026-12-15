@@ -18,5 +18,6 @@ object DatabaseFactory {
                 Tasks, TaskAssignees,
             )
         }
+        Seed.run()
     }
 }
