@@ -8,6 +8,7 @@ import io.ktor.server.routing.*
 import org.example.project.db.DatabaseFactory
 import org.example.project.plugins.configureSerialization
 import org.example.project.routes.councilRoutes
+import org.example.project.routes.noteRoutes
 
 fun main() {
     embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)
@@ -22,5 +23,6 @@ fun Application.module() {
             call.respondText(sayHello("Ktor"))
         }
         councilRoutes()
+        noteRoutes()
     }
 }
