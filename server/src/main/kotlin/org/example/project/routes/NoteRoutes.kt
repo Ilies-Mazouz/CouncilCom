@@ -6,17 +6,24 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.example.project.Note
 import org.example.project.NoteRequest
+import org.example.project.PassOnRequest
 import org.example.project.db.Councils
+import org.example.project.db.Memberships
+import org.example.project.db.NoteTargets
 import org.example.project.db.Notes
 import org.example.project.db.Users
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
-// Until login exists every note is written by user 1 (replaced in step 3.4)
+// Until login exists every request acts as user 1 (replaced in step 3.4)
 private const val TEMP_USER_ID = 1
 
 fun Route.noteRoutes() {
@@ -34,16 +41,7 @@ fun Route.noteRoutes() {
                     .selectAll()
                     .where { Notes.council eq councilId }
                     .orderBy(Notes.createdAt, SortOrder.DESC)
-                    .map { row ->
-                        Note(
-                            id = row[Notes.id].value,
-                            councilId = row[Notes.council].value,
-                            authorName = row[Users.displayName],
-                            title = row[Notes.title],
-                            content = row[Notes.content],
-                            createdAt = row[Notes.createdAt],
-                        )
-                    }
+                    .map { it.toNote() }
             }
             call.respond(notes)
         }
@@ -91,4 +89,71 @@ fun Route.noteRoutes() {
             }
         }
     }
+
+    post("/notes/{id}/pass-on") {
+        val noteId = call.parameters["id"]?.toIntOrNull()
+        if (noteId == null) {
+            call.respond(HttpStatusCode.BadRequest, "Invalid note id")
+            return@post
+        }
+        val request = call.receive<PassOnRequest>()
+
+        val found = transaction {
+            val note = Notes.selectAll()
+                .where { Notes.id eq noteId }
+                .singleOrNull() ?: return@transaction false
+
+            // Keep only councils that exist
+            val existingCouncils = Councils.selectAll()
+                .where { Councils.id inList request.councilIds }
+                .map { it[Councils.id].value }
+            // Skip the note's own council and councils it was already passed to
+            val alreadyTargeted = NoteTargets.selectAll()
+                .where { NoteTargets.note eq noteId }
+                .map { it[NoteTargets.council].value }
+            val newTargets = existingCouncils
+                .filter { it != note[Notes.council].value }
+                .filter { it !in alreadyTargeted }
+
+            NoteTargets.batchInsert(newTargets) { councilId ->
+                this[NoteTargets.note] = noteId
+                this[NoteTargets.council] = councilId
+            }
+            true
+        }
+
+        if (found) {
+            call.respond(HttpStatusCode.NoContent)
+        } else {
+            call.respond(HttpStatusCode.NotFound, "Note not found")
+        }
+    }
+
+    get("/inbox") {
+        val notes = transaction {
+            // The councils the current user sits on
+            val myCouncils = Memberships.select(Memberships.council)
+                .where { Memberships.user eq TEMP_USER_ID }
+                .map { it[Memberships.council].value }
+
+            (Notes innerJoin Users innerJoin NoteTargets)
+                .selectAll()
+                .where { NoteTargets.council inList myCouncils }
+                .orderBy(Notes.createdAt, SortOrder.DESC)
+                .map { it.toNote() }
+                // A note passed on to two of my councils should show only once
+                .distinctBy { it.id }
+        }
+        call.respond(notes)
+    }
 }
+
+// Notes joined with Users: one row becomes one Note DTO
+private fun ResultRow.toNote() = Note(
+    id = this[Notes.id].value,
+    councilId = this[Notes.council].value,
+    authorName = this[Users.displayName],
+    title = this[Notes.title],
+    content = this[Notes.content],
+    createdAt = this[Notes.createdAt],
+)
