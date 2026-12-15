@@ -26,6 +26,6 @@ class ApplicationTest {
         val response = client.get("/councils")
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
-        assertContains(response.bodyAsText(), "Student Council")
+        assertContains(response.bodyAsText(), "UAB Sports Council")
     }
 }
