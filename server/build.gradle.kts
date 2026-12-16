@@ -26,6 +26,23 @@ dependencies {
     testImplementation(libs.kotlin.testJunit)
 }
 
+// `./gradlew :server:run` loads the variables from the project-root .env file.
+// Variables that are already set in the real environment win.
+tasks.named<JavaExec>("run") {
+    val envFile = rootProject.file(".env")
+    if (envFile.exists()) {
+        envFile.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && "=" in it }
+            .forEach { line ->
+                val (key, value) = line.split("=", limit = 2).map { it.trim() }
+                if (System.getenv(key) == null) {
+                    environment(key, value.removeSurrounding("\""))
+                }
+            }
+    }
+}
+
 // The tests start the whole app, which needs a JWT secret
 tasks.test {
     environment("JWT_SECRET", "test-secret")
