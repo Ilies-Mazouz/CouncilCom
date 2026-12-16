@@ -42,3 +42,7 @@ fun Application.configureSecurity() {
         }
     }
 }
+
+// The id of the logged-in user. Only use inside authenticate(JWT_AUTH) { ... },
+// where Ktor guarantees a valid token.
+fun ApplicationCall.userId(): Int = principal<UserPrincipal>()!!.userId

@@ -12,6 +12,7 @@ import org.example.project.db.Memberships
 import org.example.project.db.NoteTargets
 import org.example.project.db.Notes
 import org.example.project.db.Users
+import org.example.project.plugins.userId
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
@@ -22,9 +23,6 @@ import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-
-// Until login exists every request acts as user 1 (replaced in step 3.4)
-private const val TEMP_USER_ID = 1
 
 fun Route.noteRoutes() {
     route("/councils/{id}/notes") {
@@ -52,6 +50,7 @@ fun Route.noteRoutes() {
                 call.respond(HttpStatusCode.BadRequest, "Invalid council id")
                 return@post
             }
+            val userId = call.userId()
             val request = call.receive<NoteRequest>()
 
             val note = transaction {
@@ -62,12 +61,12 @@ fun Route.noteRoutes() {
                 if (!councilExists) return@transaction null
 
                 val author = Users.selectAll()
-                    .where { Users.id eq TEMP_USER_ID }
+                    .where { Users.id eq userId }
                     .single()
                 val now = System.currentTimeMillis()
                 val noteId = Notes.insertAndGetId {
                     it[council] = councilId
-                    it[Notes.author] = TEMP_USER_ID
+                    it[Notes.author] = userId
                     it[title] = request.title
                     it[content] = request.content
                     it[createdAt] = now
@@ -130,10 +129,12 @@ fun Route.noteRoutes() {
     }
 
     get("/inbox") {
+        val userId = call.userId()
+
         val notes = transaction {
             // The councils the current user sits on
             val myCouncils = Memberships.select(Memberships.council)
-                .where { Memberships.user eq TEMP_USER_ID }
+                .where { Memberships.user eq userId }
                 .map { it[Memberships.council].value }
 
             (Notes innerJoin Users innerJoin NoteTargets)

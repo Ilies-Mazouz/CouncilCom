@@ -1,12 +1,14 @@
 package org.example.project
 
 import io.ktor.server.application.*
+import io.ktor.server.auth.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.example.project.db.DatabaseFactory
 import org.example.project.plugins.configureSerialization
+import org.example.project.plugins.JWT_AUTH
 import org.example.project.plugins.configureSecurity
 import org.example.project.routes.authRoutes
 import org.example.project.routes.councilRoutes
@@ -26,7 +28,10 @@ fun Application.module() {
             call.respondText(sayHello("Ktor"))
         }
         authRoutes()
-        councilRoutes()
-        noteRoutes()
+        // Everything in here needs a valid token
+        authenticate(JWT_AUTH) {
+            councilRoutes()
+            noteRoutes()
+        }
     }
 }
