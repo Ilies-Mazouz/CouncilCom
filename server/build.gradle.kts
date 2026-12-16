@@ -25,3 +25,8 @@ dependencies {
     testImplementation(libs.ktor.serverTestHost)
     testImplementation(libs.kotlin.testJunit)
 }
+
+// The tests start the whole app, which needs a JWT secret
+tasks.test {
+    environment("JWT_SECRET", "test-secret")
+}

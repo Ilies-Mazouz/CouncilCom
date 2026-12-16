@@ -1,7 +1,6 @@
 package org.example.project.routes
 
 import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.http.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -9,6 +8,7 @@ import io.ktor.server.routing.*
 import org.example.project.LoginRequest
 import org.example.project.LoginResponse
 import org.example.project.db.Users
+import org.example.project.plugins.jwtAlgorithm
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -45,11 +45,8 @@ fun Route.authRoutes() {
 }
 
 private fun createToken(userId: Int): String {
-    val secret = System.getenv("JWT_SECRET")
-        ?: error("JWT_SECRET environment variable is not set")
-
     return JWT.create()
         .withClaim("userId", userId)
         .withExpiresAt(Date(System.currentTimeMillis() + TOKEN_VALIDITY_MS))
-        .sign(Algorithm.HMAC256(secret))
+        .sign(jwtAlgorithm())
 }
