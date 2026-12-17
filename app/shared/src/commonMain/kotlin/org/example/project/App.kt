@@ -22,13 +22,25 @@ fun App() {
 
             // Show the screen that matches the current state.
             // `when` must handle every subclass of Screen, or it doesn't compile.
-            when (screen) {
+            when (val current = screen) {
                 Screen.Login -> LoginScreen(api, onLoggedIn = { user ->
                     userName = user.displayName
                     screen = Screen.Councils
                 })
 
-                Screen.Councils -> CouncilsScreen(api, userName, onLogout = { logout() })
+                Screen.Councils -> CouncilsScreen(
+                    api,
+                    userName,
+                    onOpenCouncil = { council -> screen = Screen.Notes(council) },
+                    onLogout = { logout() },
+                )
+
+                // `current` is smart-cast to Screen.Notes here, so .council is available
+                is Screen.Notes -> NotesScreen(
+                    api,
+                    current.council,
+                    onBack = { screen = Screen.Councils },
+                )
             }
         }
     }

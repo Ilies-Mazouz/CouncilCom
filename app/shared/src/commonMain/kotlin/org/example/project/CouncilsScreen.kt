@@ -1,5 +1,6 @@
 package org.example.project
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 fun CouncilsScreen(
     api: ApiClient,
     userName: String,
+    onOpenCouncil: (Council) -> Unit,
     onLogout: () -> Unit,
 ) {
     var councils by remember { mutableStateOf<List<Council>>(emptyList()) }
@@ -56,15 +58,15 @@ fun CouncilsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(councils, key = { it.id }) { council ->
-                CouncilRow(council)
+                CouncilRow(council, onClick = { onOpenCouncil(council) })
             }
         }
     }
 }
 
 @Composable
-private fun CouncilRow(council: Council) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun CouncilRow(council: Council, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
