@@ -58,7 +58,7 @@ Requirements: JDK 21. The commands below are for PowerShell; on macOS/Linux use 
    ```
    The server tests (`ApiTest`, `ApplicationTest`) start the whole app in memory with `testApplication` and check:
    401 without a token, login with a seeded user, `/councils` returns only my councils, 403 when a non-chair creates a task,
-   and the JSON response of `/councils`.
+   403 when a non-member reads the notes of a council, and the JSON response of `/councils`.
 
 ## Test users
 
@@ -88,8 +88,6 @@ Every endpoint except `POST /login` and `GET /` (a "Hello, Ktor!" check) needs t
 
 ## Known limitations
 
-- The notes and pass-on endpoints check that you are logged in, but not that you are a member of that council.
-  The desktop app only shows your own councils, but a direct API call could reach other councils.
 - The pass-on dialog only lists your own other councils.
 
 ## Future work

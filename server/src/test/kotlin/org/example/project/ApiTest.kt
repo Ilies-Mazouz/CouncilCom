@@ -66,6 +66,19 @@ class ApiTest {
         assertEquals(HttpStatusCode.Forbidden, response.status)
     }
 
+    @Test
+    fun nonMemberReadingNotesGets403() = testApplication {
+        application { module() }
+        // Bram sits on ASR, so he can tell us its id
+        val asr = client.myCouncils(client.login("bram")).first { it.name == "ASR" }
+        // Chloé only sits on UAB Sports Council
+        val chloeToken = client.login("chloe")
+
+        val response = client.get("/councils/${asr.id}/notes") { bearerAuth(chloeToken) }
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
+
     // Logs in as a seeded user (all have password test123) and returns the token
     private suspend fun HttpClient.login(username: String): String {
         val response = post("/login") {

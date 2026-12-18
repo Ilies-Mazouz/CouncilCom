@@ -33,6 +33,13 @@ fun Route.noteRoutes() {
                 call.respond(HttpStatusCode.BadRequest, "Invalid council id")
                 return@get
             }
+            val userId = call.userId()
+
+            // Only members of the council may read its notes
+            if (transaction { roleIn(councilId, userId) } == null) {
+                call.respond(HttpStatusCode.Forbidden, "You are not a member of this council")
+                return@get
+            }
 
             val notes = transaction {
                 (Notes innerJoin Users)
@@ -53,13 +60,13 @@ fun Route.noteRoutes() {
             val userId = call.userId()
             val request = call.receive<NoteRequest>()
 
-            val note = transaction {
-                // A note needs an existing council (foreign key)
-                val councilExists = Councils.selectAll()
-                    .where { Councils.id eq councilId }
-                    .count() > 0
-                if (!councilExists) return@transaction null
+            // Only members may write in a council (so the council also exists)
+            if (transaction { roleIn(councilId, userId) } == null) {
+                call.respond(HttpStatusCode.Forbidden, "You are not a member of this council")
+                return@post
+            }
 
+            val note = transaction {
                 val author = Users.selectAll()
                     .where { Users.id eq userId }
                     .single()
@@ -81,11 +88,7 @@ fun Route.noteRoutes() {
                 )
             }
 
-            if (note == null) {
-                call.respond(HttpStatusCode.NotFound, "Council not found")
-            } else {
-                call.respond(HttpStatusCode.Created, note)
-            }
+            call.respond(HttpStatusCode.Created, note)
         }
     }
 
@@ -95,13 +98,27 @@ fun Route.noteRoutes() {
             call.respond(HttpStatusCode.BadRequest, "Invalid note id")
             return@post
         }
+        val userId = call.userId()
         val request = call.receive<PassOnRequest>()
 
-        val found = transaction {
-            val note = Notes.selectAll()
+        // The council the note was written in, or null if the note doesn't exist
+        val noteCouncilId = transaction {
+            Notes.selectAll()
                 .where { Notes.id eq noteId }
-                .singleOrNull() ?: return@transaction false
+                .singleOrNull()
+                ?.get(Notes.council)?.value
+        }
+        if (noteCouncilId == null) {
+            call.respond(HttpStatusCode.NotFound, "Note not found")
+            return@post
+        }
+        // Only members of the note's council may pass it on
+        if (transaction { roleIn(noteCouncilId, userId) } == null) {
+            call.respond(HttpStatusCode.Forbidden, "You are not a member of this council")
+            return@post
+        }
 
+        transaction {
             // Keep only councils that exist
             val existingCouncils = Councils.selectAll()
                 .where { Councils.id inList request.councilIds }
@@ -111,21 +128,15 @@ fun Route.noteRoutes() {
                 .where { NoteTargets.note eq noteId }
                 .map { it[NoteTargets.council].value }
             val newTargets = existingCouncils
-                .filter { it != note[Notes.council].value }
+                .filter { it != noteCouncilId }
                 .filter { it !in alreadyTargeted }
 
             NoteTargets.batchInsert(newTargets) { councilId ->
                 this[NoteTargets.note] = noteId
                 this[NoteTargets.council] = councilId
             }
-            true
         }
-
-        if (found) {
-            call.respond(HttpStatusCode.NoContent)
-        } else {
-            call.respond(HttpStatusCode.NotFound, "Note not found")
-        }
+        call.respond(HttpStatusCode.NoContent)
     }
 
     get("/inbox") {

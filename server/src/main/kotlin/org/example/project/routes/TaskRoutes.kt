@@ -102,8 +102,9 @@ fun Route.taskRoutes() {
     }
 }
 
-// The user's role in a council, or null if they are not a member
-private fun roleIn(councilId: Int, userId: Int): Role? =
+// The user's role in a council, or null if they are not a member.
+// Also used by the note routes. Call it inside a transaction.
+internal fun roleIn(councilId: Int, userId: Int): Role? =
     Memberships.selectAll()
         .where { (Memberships.council eq councilId) and (Memberships.user eq userId) }
         .singleOrNull()
