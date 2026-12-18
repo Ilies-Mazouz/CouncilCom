@@ -1,36 +1,83 @@
-This is a Kotlin Multiplatform project targeting Desktop (JVM), Server.
+# CouncilCom
 
-* [/app/shared](./app/shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./app/shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./app/shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./app/shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+CouncilCom is a desktop app for student representatives who sit on several councils.
+Each user only sees their own councils. Inside a council you can write notes and pass a
+note on to other councils. Notes that other councils passed on to you show up in your inbox.
 
-* [/core](./core/src) is for the code that will be shared between all targets in the project.
-  The most important subfolder is [commonMain](./core/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+Built with **Ktor** (server), **Compose Multiplatform** (desktop UI), **Exposed + H2** (database)
+and **kotlinx.serialization** (JSON), all in Kotlin.
 
-* [/server](./server/src/main/kotlin) is for the Ktor server application.
+## Features
 
-### Running the apps
+- Login with username and password; the server returns a JWT
+- A list of my councils, with my role in each (CHAIR or MEMBER)
+- Notes inside a council: read them and add new ones
+- Pass a note on to selected other councils
+- Inbox: notes passed on to my councils
+- Tasks with a deadline (server API only): only a chair can create them, for the whole council or for selected members
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+## Project structure
 
-- Desktop app:
-  - Hot reload: `./gradlew :app:desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :app:desktopApp:run`
-- Server: `./gradlew :server:run`
+| Module | What it contains |
+|---|---|
+| `core/` | `@Serializable` DTOs shared by the server and the client (`Council`, `Note`, `Task`, ...) |
+| `server/` | Ktor server: routes, JWT authentication, Exposed tables, seed data, API tests |
+| `app/shared/` | Compose UI (screens, navigation) and `ApiClient` (Ktor Client) |
+| `app/desktopApp/` | The desktop entry point (`main`) |
 
-### Running tests
+## How to run
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+Requirements: JDK 21. On Windows use `.\gradlew.bat` instead of `./gradlew`.
 
-- Desktop tests: `./gradlew :app:shared:jvmTest`
-- Server tests: `./gradlew :server:test`
+1. **Create a `.env` file** in the project root (next to `.env.example`) with a secret to sign the tokens:
+   ```
+   JWT_SECRET=some-long-random-string
+   ```
+   `./gradlew :server:run` loads this file automatically.
 
----
+2. **Start the server** (port 8080):
+   ```
+   ./gradlew :server:run
+   ```
+   On the first start it creates the H2 database in `server/data/` and fills it with sample data.
+   To start over with fresh sample data, stop the server and delete `server/data/councilcom.mv.db`.
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+3. **Start the desktop app** (in a second terminal, while the server runs):
+   ```
+   ./gradlew :app:desktopApp:run
+   ```
+
+4. **Run the tests**:
+   ```
+   ./gradlew build
+   ```
+
+## Test users
+
+All users have the password `test123`. Log in with the username.
+
+| Username | Name | Councils (role) |
+|---|---|---|
+| `alice` | Alice Peeters | ASR (chair), SRS D&T (member), UAB Sports Council (member) |
+| `bram` | Bram Janssens | SRS D&T (chair), ASR (member) |
+| `chloe` | Chloé Dubois | UAB Sports Council (chair) |
+| `daan` | Daan Maes | ASR (member), UAB Sports Council (member) |
+
+## API
+
+Everything except `POST /login` needs the header `Authorization: Bearer <token>`.
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/login` | Username + password → JWT |
+| GET | `/councils` | My councils with my role |
+| GET | `/councils/{id}/notes` | Notes of a council |
+| POST | `/councils/{id}/notes` | Create a note |
+| POST | `/notes/{id}/pass-on` | Pass a note on to other councils |
+| GET | `/inbox` | Notes passed on to my councils |
+| POST | `/councils/{id}/tasks` | Create a task (chair only, otherwise 403) |
+| GET | `/tasks` | My tasks |
+
+## Learning process
+
+Ktor, Exposed and Compose Multiplatform were new to me. I learned them using the official documentation and Claude (Anthropic) as a learning assistant: explanations of concepts, comparisons with Java/Spring and code reviews. Claude also helped with language corrections in this README.
