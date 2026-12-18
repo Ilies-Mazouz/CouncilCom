@@ -6,4 +6,5 @@ sealed class Screen {
     data object Login : Screen()
     data object Councils : Screen()
     data class Notes(val council: Council) : Screen()
+    data object Inbox : Screen()
 }

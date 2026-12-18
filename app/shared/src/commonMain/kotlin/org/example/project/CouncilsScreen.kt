@@ -30,6 +30,7 @@ fun CouncilsScreen(
     api: ApiClient,
     userName: String,
     onOpenCouncil: (Council) -> Unit,
+    onOpenInbox: () -> Unit,
     onLogout: () -> Unit,
 ) {
     var councils by remember { mutableStateOf<List<Council>>(emptyList()) }
@@ -46,6 +47,7 @@ fun CouncilsScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Header(title = "Hi $userName, your councils") {
+            TextButton(onClick = onOpenInbox) { Text("Inbox") }
             TextButton(onClick = onLogout) { Text("Log out") }
         }
         error?.let {

@@ -32,6 +32,7 @@ fun App() {
                     api,
                     userName,
                     onOpenCouncil = { council -> screen = Screen.Notes(council) },
+                    onOpenInbox = { screen = Screen.Inbox },
                     onLogout = { logout() },
                 )
 
@@ -41,6 +42,8 @@ fun App() {
                     current.council,
                     onBack = { screen = Screen.Councils },
                 )
+
+                Screen.Inbox -> InboxScreen(api, onBack = { screen = Screen.Councils })
             }
         }
     }
