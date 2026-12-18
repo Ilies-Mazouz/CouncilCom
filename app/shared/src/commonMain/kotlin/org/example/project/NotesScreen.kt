@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,9 @@ fun NotesScreen(
     var title by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    // The note whose pass-on dialog is open, or null when no dialog is shown
+    var passingOn by remember { mutableStateOf<Note?>(null) }
     val scope = rememberCoroutineScope()
 
     // Load again whenever another council is opened
@@ -86,6 +90,7 @@ fun NotesScreen(
                 Text("Add note")
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         }
 
         LazyColumn(
@@ -94,9 +99,24 @@ fun NotesScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(notes, key = { it.id }) { note ->
-                NoteCard(note)
+                NoteCard(note) {
+                    TextButton(onClick = { passingOn = note }) { Text("Pass on") }
+                }
             }
         }
+    }
+
+    // Shown on top of the screen while passingOn is set
+    passingOn?.let { note ->
+        PassOnDialog(
+            api,
+            note,
+            onDone = { count ->
+                message = "\"${note.title}\" passed on to $count council(s)"
+                passingOn = null
+            },
+            onDismiss = { passingOn = null },
+        )
     }
 }
 
